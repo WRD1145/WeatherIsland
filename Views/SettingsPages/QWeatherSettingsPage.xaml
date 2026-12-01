@@ -1,0 +1,523 @@
+<ci:SettingsPageBase
+    x:Class="ClassIslandWeather.Views.SettingsPages.QWeatherSettingsPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ci="http://classisland.tech/schemas/xaml/core"
+    xmlns:local="clr-namespace:ClassIslandWeather.Views.SettingsPages"
+    xmlns:models="clr-namespace:ClassIslandWeather.Models"
+    xmlns:services="clr-namespace:ClassIslandWeather.Services"
+    xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia">
+    <ScrollViewer DataContext="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=local:QWeatherSettingsPage}}">
+        <StackPanel Classes="settings-container animated-intro">
+            <!-- 天气预览卡片（仿 ClassIsland 内置天气设置页） -->
+            <ci:IconText Glyph="&#xF464;" Text="天气预览" Margin="0 0 0 8" />
+            <Border Background="{DynamicResource ControlFillColorDefaultBrush}"
+                    Padding="20"
+                    CornerRadius="12"
+                    Margin="0 0 0 4">
+                <StackPanel Spacing="16">
+                    <Grid ColumnDefinitions="Auto, *, Auto">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="14">
+                            <Viewbox MinWidth="52" MaxWidth="120" Height="52"
+                                     Stretch="Uniform"
+                                     StretchDirection="Both"
+                                     VerticalAlignment="Center"
+                                     IsVisible="{Binding HasIconTemplate}">
+                                <ContentPresenter ContentTemplate="{Binding WeatherIconTemplate, RelativeSource={RelativeSource FindAncestor, AncestorType=local:QWeatherSettingsPage}}"
+                                                  Content="{Binding PreviewXiaomiCode, RelativeSource={RelativeSource FindAncestor, AncestorType=local:QWeatherSettingsPage}}"
+                                                  ToolTip.Tip="{Binding PreviewCondition, RelativeSource={RelativeSource FindAncestor, AncestorType=local:QWeatherSettingsPage}}" />
+                            </Viewbox>
+                            <Border MinWidth="52" Height="52"
+                                    Padding="10 4"
+                                    CornerRadius="8"
+                                    Background="{DynamicResource LayerFillColorDefaultBrush}"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding !HasIconTemplate}">
+                                <TextBlock Text="{Binding PreviewCondition}"
+                                           FontSize="22"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center"
+                                           HorizontalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock FontSize="32" FontWeight="SemiBold">
+                                    <Run Text="{Binding PreviewTemperatureValue}" />
+                                    <Run Text="{Binding PreviewTemperatureUnit}" FontSize="18" />
+                                </TextBlock>
+                                <TextBlock Classes="l-instructive"
+                                           FontSize="12"
+                                           Opacity="0.6"
+                                           Text="{Binding PreviewStatusText}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Center"
+                                    Orientation="Horizontal"
+                                    Spacing="28">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="天气" Classes="l-instructive" HorizontalAlignment="Center" FontSize="12" Opacity="0.8" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+                                    <ci:FluentIcon Glyph="&#xE9B0;" FontSize="14" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding PreviewCondition}" VerticalAlignment="Center" FontWeight="Medium" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="湿度" Classes="l-instructive" HorizontalAlignment="Center" FontSize="12" Opacity="0.8" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+                                    <ci:FluentIcon Glyph="&#xE794;" FontSize="14" VerticalAlignment="Center" />
+                                    <TextBlock VerticalAlignment="Center" FontWeight="Medium">
+                                        <Run Text="{Binding PreviewHumidityValue}" />
+                                        <Run Text="%" FontSize="10" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="体感" Classes="l-instructive" HorizontalAlignment="Center" FontSize="12" Opacity="0.8" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+                                    <ci:FluentIcon Glyph="&#xF1B3;" FontSize="14" VerticalAlignment="Center" />
+                                    <TextBlock VerticalAlignment="Center" FontWeight="Medium">
+                                        <Run Text="{Binding PreviewFeelsLikeValue}" />
+                                        <Run Text="{Binding PreviewFeelsLikeUnit}" FontSize="10" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="风力" Classes="l-instructive" HorizontalAlignment="Center" FontSize="12" Opacity="0.8" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+                                    <ci:FluentIcon Glyph="&#xF43B;" FontSize="14" VerticalAlignment="Center" />
+                                    <TextBlock VerticalAlignment="Center" FontWeight="Medium">
+                                        <Run Text="{Binding PreviewWindSpeedValue}" />
+                                        <Run Text="{Binding PreviewWindSpeedUnit}" FontSize="10" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Grid Grid.Column="2" VerticalAlignment="Center">
+                            <Button Content="{ci:FluentIcon &#xE0B5;}"
+                                    ToolTip.Tip="立即刷新天气"
+                                    Width="40" Height="40"
+                                    Theme="{StaticResource TransparentButton}"
+                                    Click="RefreshWeatherButton_Click"
+                                    IsVisible="{Binding !IsRefreshingWeather}" />
+                            <fa:ProgressRing Width="40" Height="40"
+                                             IsIndeterminate="True"
+                                             IsVisible="{Binding IsRefreshingWeather}" />
+                        </Grid>
+                    </Grid>
+
+                    <!-- 生效中的气象预警折叠列表 -->
+                    <ItemsControl ItemsSource="{Binding PreviewAlerts}"
+                                  IsVisible="{Binding HasPreviewAlerts}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="services:WeatherAlertChipItem">
+                                <Expander Margin="0 4 0 0" Padding="12 8">
+                                    <Expander.Header>
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <TextBlock Text="{Binding IconGlyph}"
+                                                       FontFamily="avares://ClassIslandWeather/Assets/qweather-icons.ttf#qweather-icons"
+                                                       FontSize="18"
+                                                       Foreground="#FFA726"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Title}" VerticalAlignment="Center" FontWeight="Medium" />
+                                        </StackPanel>
+                                    </Expander.Header>
+                                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap" FontSize="13" Margin="32 4 8 8" Opacity="0.8" />
+                                </Expander>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- 位置设置 -->
+            <Separator Margin="0 16 0 8" />
+            <ci:IconText Glyph="&#xE7C5;" Text="位置设置" Margin="0 0 0 8" />
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE7C5;}"
+                                 Header="天气位置"
+                                 IsExpanded="True"
+                                 Description="设置和风天气用于查询天气的城市名称与经纬坐标。">
+                <fa:SettingsExpanderItem IconSource="{ci:FluentIconSource &#xE478;}"
+                                         Content="城市搜索"
+                                         Description="输入关键词搜索；只有点击搜索结果后才会改变当前城市和坐标。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding CurrentCityText}"
+                                       TextWrapping="Wrap"
+                                       FontSize="12"
+                                       Opacity="0.75" />
+                            <TextBlock Text="当前提供商不提供城市搜索，请手动填写经纬度。"
+                                       TextWrapping="Wrap"
+                                       FontSize="12"
+                                       Opacity="0.7"
+                                       IsVisible="{Binding !SupportsCitySearch}" />
+                            <StackPanel Orientation="Horizontal" Spacing="6"
+                                        IsVisible="{Binding SupportsCitySearch}">
+                                <TextBox Text="{Binding SearchKeyword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         Watermark="城市名称或经纬度…"
+                                         MinWidth="180"
+                                         VerticalAlignment="Center" />
+                                <Button Content="搜索城市"
+                                        Click="SearchButton_Click"
+                                        VerticalAlignment="Center" />
+                                <Button Content="读取 ClassIsland 城市"
+                                        Click="ReadClassIslandCity_Click"
+                                        VerticalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="搜索结果"
+                                         Description="{Binding SearchStatus}"
+                                         IsVisible="{Binding HasSearchFeedback}">
+                    <fa:SettingsExpanderItem.Footer>
+                        <ListBox ItemsSource="{Binding SearchResults}"
+                                 MaxHeight="150"
+                                 MinWidth="260"
+                                 IsVisible="{Binding HasSearchResults}"
+                                 SelectionChanged="SearchResults_SelectionChanged">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:CityLocation">
+                                    <TextBlock Text="{Binding DisplayName}" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem IconSource="{ci:FluentIconSource &#xEB5A;}"
+                                         Content="位置坐标"
+                                         Description="用于获取天气信息的经纬坐标（最多保留两位小数）。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <ci:Field Prefix="经度" Suffix="°" VerticalAlignment="Center">
+                                <TextBox Text="{Binding Settings.Longitude}" MinWidth="90" />
+                            </ci:Field>
+                            <ci:Field Prefix="纬度" Suffix="°" VerticalAlignment="Center">
+                                <TextBox Text="{Binding Settings.Latitude}" MinWidth="90" />
+                            </ci:Field>
+                        </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+            </fa:SettingsExpander>
+
+            <!-- API 管理 -->
+            <Separator Margin="0 16 0 8" />
+            <ci:IconText Glyph="&#xE839;" Text="API 管理" Margin="0 0 0 8" />
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE839;}"
+                                 Header="天气提供商"
+                                 IsExpanded="True"
+                                 Description="提供商只会在你手动切换时改变，请求失败不会自动切换到其他提供商。">
+                <fa:SettingsExpander.Footer>
+                    <ComboBox ItemsSource="{Binding ProviderOptions}"
+                              SelectedItem="{Binding ActiveProviderInfo}"
+                              MinWidth="180"
+                              VerticalAlignment="Center">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:WeatherProviderInfo">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </fa:SettingsExpander.Footer>
+                <fa:SettingsExpanderItem Content="提供商说明"
+                                         Description="{Binding ActiveProviderDescription}" />
+                <fa:SettingsExpanderItem Content="支持的数据"
+                                         Description="{Binding ActiveProviderCapabilities}" />
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE839;}"
+                                 Header="多个 API 与排序"
+                                 IsExpanded="True"
+                                 Description="列表会显示所有提供商的 API；测速覆盖不同提供商的不同 API。天气请求只使用当前手动选中的提供商，失败时不会自动切换提供商。">
+                <fa:SettingsExpander.Footer>
+                    <ComboBox ItemsSource="{Binding ApiSortModes}"
+                              SelectedItem="{Binding ApiSortModeText}"
+                              MinWidth="190"
+                              VerticalAlignment="Center" />
+                </fa:SettingsExpander.Footer>
+
+                <fa:SettingsExpanderItem Content="API 端点"
+                                         Description="{Binding ApiManagementStatus}">
+                    <fa:SettingsExpanderItem.Footer>
+                        <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button Content="添加 API" Click="AddApiProfile_Click" />
+                                <Button Content="删除" Click="RemoveApiProfile_Click" />
+                                <Button Content="上移" Click="MoveApiProfileUp_Click" />
+                                <Button Content="下移" Click="MoveApiProfileDown_Click" />
+                                <Button Content="测速全部" Click="TestAllApis_Click"
+                                        IsEnabled="{Binding !IsAnySpeedTestRunning}" />
+                                <Button Content="无认证测速" Click="TestReachability_Click"
+                                        IsEnabled="{Binding !IsAnySpeedTestRunning}" />
+                                <TextBlock Text="测速中…" VerticalAlignment="Center"
+                                           IsVisible="{Binding IsTestingApis}" />
+                                <TextBlock Text="连通性测试中…" VerticalAlignment="Center"
+                                           IsVisible="{Binding IsTestingReachability}" />
+                            </StackPanel>
+                            <ListBox ItemsSource="{Binding VisibleApiProfiles}"
+                                     SelectedItem="{Binding SelectedApiProfile, Mode=TwoWay}"
+                                     MinWidth="360"
+                                     MaxHeight="150">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:WeatherApiProfile">
+                                        <Grid ColumnDefinitions="*,Auto" Margin="0 2">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Text="{Binding ProviderName}"
+                                                               FontSize="12"
+                                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding ApiHost}"
+                                                               Opacity="0.7"
+                                                               FontSize="12"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1"
+                                                        Orientation="Horizontal"
+                                                        Spacing="6"
+                                                        VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Priority, StringFormat='优先级 {0}'}"
+                                                           FontSize="12"
+                                                           Opacity="0.75" />
+                                                <TextBlock Text="{Binding AverageLatencyMs, StringFormat='延迟 {0:0} ms'}"
+                                                           FontSize="12"
+                                                           Opacity="0.75" />
+                                                <CheckBox Content="启用"
+                                                          IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock Text="无认证测速只检查 DNS/TLS/HTTP 可达性和延迟，不携带 API Key、JWT 或其他认证请求头。"
+                                       TextWrapping="Wrap"
+                                       FontSize="11"
+                                       Opacity="0.65" />
+                            <ItemsControl ItemsSource="{Binding ReachabilityResults}"
+                                          IsVisible="{Binding HasReachabilityResults}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ProviderReachabilityResult">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" Margin="0 2">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding ProviderName}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Endpoint}" FontSize="11" Opacity="0.6"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding StatusText}"
+                                                       FontSize="12" Margin="8 0" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding LatencyText}"
+                                                       FontSize="12" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xEAB0;}"
+                                 Header="当前 API 配置"
+                                 IsExpanded="True"
+                                 Description="在 API 列表中选择一个端点后编辑；可选中其他提供商的 API 后手动切换提供商。">
+                <fa:SettingsExpander.Footer>
+                    <Button Content="使用此提供商"
+                            Click="UseSelectedProvider_Click"
+                            IsVisible="{Binding CanUseSelectedProvider}"
+                            VerticalAlignment="Center" />
+                </fa:SettingsExpander.Footer>
+                <fa:SettingsExpanderItem Content="名称与启用">
+                    <fa:SettingsExpanderItem.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBox Text="{Binding SelectedApiProfile.Name}"
+                                     Watermark="例如：主 API"
+                                     MinWidth="160"
+                                     VerticalAlignment="Center" />
+                            <ToggleSwitch IsChecked="{Binding SelectedApiProfile.IsEnabled, Mode=TwoWay}"
+                                          OnContent="启用"
+                                          OffContent="禁用" />
+                        </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="API Host（必填）"
+                                         Description="控制台「设置」页面显示的 API Host，例如 abcxyz.qweatherapi.com，无需 https://。"
+                                         IsVisible="{Binding IsSelectedQWeatherProfile}">
+                    <fa:SettingsExpanderItem.Footer>
+                        <TextBox Text="{Binding SelectedApiProfile.ApiHost}"
+                                 Watermark="abcxyz.qweatherapi.com"
+                                 MinWidth="240"
+                                 VerticalAlignment="Center" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="手动优先级"
+                                         Description="数字越小越优先；智能排序时作为同分兜底。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <TextBox Text="{Binding SelectedApiProfile.Priority}"
+                                 MinWidth="90"
+                                 VerticalAlignment="Center" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="身份认证方式"
+                                         Description="支持 JWT（EdDSA/Ed25519，推荐）与 API KEY；每个 API 独立保存凭据。"
+                                         IsVisible="{Binding IsSelectedQWeatherProfile}">
+                    <fa:SettingsExpanderItem.Footer>
+                        <ComboBox ItemsSource="{Binding AuthModes}"
+                                  SelectedItem="{Binding SelectedAuthModeText}"
+                                  MinWidth="140"
+                                  VerticalAlignment="Center" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="API KEY"
+                                         Description="当前提供商的 API KEY。高德、心知、OpenWeather、AccuWeather、Visual Crossing 均使用此字段。"
+                                         IsVisible="{Binding ShowApiKeyField}">
+                    <fa:SettingsExpanderItem.Footer>
+                        <TextBox Text="{Binding SelectedApiProfile.ApiKey}"
+                                 PasswordChar="•"
+                                 MinWidth="240"
+                                 VerticalAlignment="Center" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="凭据 ID (kid)"
+                                         Description="当前 API 使用 JWT 认证时填写。"
+                                         IsVisible="{Binding IsSelectedJwtMode}">
+                    <fa:SettingsExpanderItem.Footer>
+                        <TextBox Text="{Binding SelectedApiProfile.JwtKeyId}"
+                                 MinWidth="200"
+                                 VerticalAlignment="Center" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="开发者 ID / 项目 ID (iss / sub)"
+                                         Description="当前 API 的 JWT 签发者与主题。"
+                                         IsVisible="{Binding IsSelectedJwtMode}">
+                    <fa:SettingsExpanderItem.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <ci:Field Prefix="iss" VerticalAlignment="Center">
+                                <TextBox Text="{Binding SelectedApiProfile.JwtDeveloperId}" MinWidth="110" />
+                            </ci:Field>
+                            <ci:Field Prefix="sub" VerticalAlignment="Center">
+                                <TextBox Text="{Binding SelectedApiProfile.JwtProjectId}" MinWidth="110" />
+                            </ci:Field>
+                        </StackPanel>
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="Ed25519 私钥 (PKCS#8 PEM)"
+                                         Description="粘贴 PEM 私钥全文，或填写 file:私钥文件路径。"
+                                         IsVisible="{Binding IsSelectedJwtMode}">
+                    <fa:SettingsExpanderItem.Footer>
+                        <TextBox Text="{Binding SelectedApiProfile.JwtPrivateKeyPem}"
+                                 AcceptsReturn="True"
+                                 Width="280"
+                                 Height="84"
+                                 VerticalAlignment="Center" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="JWT 有效期（秒）"
+                                         Description="单次签发 Token 的有效时长（60–86400 秒），插件会自动提前刷新。"
+                                         IsVisible="{Binding IsSelectedJwtMode}">
+                    <fa:SettingsExpanderItem.Footer>
+                        <TextBox Text="{Binding SelectedApiProfile.JwtLifetimeSeconds}"
+                                 MinWidth="100"
+                                 VerticalAlignment="Center" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+            </fa:SettingsExpander>
+
+            <!-- 刷新与高级设置 -->
+            <Separator Margin="0 16 0 8" />
+            <ci:IconText Glyph="&#xE713;" Text="外观与高级设置" Margin="0 0 0 8" />
+            <!-- 天气图标包（Lucide / Fluent Design / SF Symbols / 纯文本） -->
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE9B0;}"
+                                 Header="天气图标包"
+                                 Description="调整在显示天气类型时使用的图标外观（支持 Lucide、Fluent Design、SF Symbols 或纯文本）。">
+                <fa:SettingsExpander.Footer>
+                    <ComboBox ItemsSource="{Binding IconPackOptions}"
+                              HorizontalContentAlignment="Left"
+                              MinWidth="150"
+                              SelectedValueBinding="{Binding Id}"
+                              SelectedValue="{Binding Settings.WeatherIconId}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="services:WeatherIconPackOption">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </fa:SettingsExpander.Footer>
+            </fa:SettingsExpander>
+
+            <!-- 预警过滤 -->
+            <Separator Margin="0 16 0 8" />
+            <ci:IconText Glyph="&#xE837;" Text="预警过滤" Margin="0 0 0 8" />
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE837;}"
+                                 Header="屏蔽预警关键词"
+                                 Description="包含以下关键词的预警不会显示在组件和预览中；一行一条，也支持逗号或分号分隔。">
+                <fa:SettingsExpander.Footer>
+                    <TextBox Text="{Binding Settings.BlockedAlertKeywords}"
+                             AcceptsReturn="True"
+                             Width="300"
+                             Height="90"
+                             Watermark="例如：大风、高温、雷电" />
+                </fa:SettingsExpander.Footer>
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE71C;}"
+                                 Header="按预警档位屏蔽"
+                                 Description="勾选的预警档位不会显示；蓝色最轻，红色最重。">
+                <fa:SettingsExpander.Footer>
+                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                        <CheckBox Content="蓝色" IsChecked="{Binding Settings.BlockBlueAlerts, Mode=TwoWay}" />
+                        <CheckBox Content="黄色" IsChecked="{Binding Settings.BlockYellowAlerts, Mode=TwoWay}" />
+                        <CheckBox Content="橙色" IsChecked="{Binding Settings.BlockOrangeAlerts, Mode=TwoWay}" />
+                        <CheckBox Content="红色" IsChecked="{Binding Settings.BlockRedAlerts, Mode=TwoWay}" />
+                    </StackPanel>
+                </fa:SettingsExpander.Footer>
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE121;}"
+                                 Header="自动刷新间隔"
+                                 Description="后台定时拉取和风天气数据的间隔（分钟）。">
+                <fa:SettingsExpander.Footer>
+                    <ci:Field Suffix="分钟" VerticalAlignment="Center">
+                        <TextBox Text="{Binding Settings.RefreshMinutes}" MinWidth="80" />
+                    </ci:Field>
+                </fa:SettingsExpander.Footer>
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE34A;}"
+                                 Header="每日预报天数与语言"
+                                 Description="设置拉取每日预报的天数（1–10）及多语言代码（如 zh、en）。">
+                <fa:SettingsExpander.Footer>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <ci:Field Prefix="天数" VerticalAlignment="Center">
+                            <TextBox Text="{Binding Settings.ForecastDays}" MinWidth="60" />
+                        </ci:Field>
+                        <ci:Field Prefix="语言" VerticalAlignment="Center">
+                            <TextBox Text="{Binding Settings.Language}" MinWidth="70" />
+                        </ci:Field>
+                    </StackPanel>
+                </fa:SettingsExpander.Footer>
+            </fa:SettingsExpander>
+
+            <Border Background="{DynamicResource ControlFillColorDefaultBrush}"
+                    CornerRadius="8"
+                    Padding="12"
+                    Margin="0 8 0 0">
+                <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.8">
+                    要调整主界面上的天气快速信息，请在<ci:NavHyperlink NavTarget="classisland://app/settings/components">【组件】页面</ci:NavHyperlink>中配置「WeatherIsland 天气简报」组件。配置会自动保存到插件配置目录的 Settings.json。
+                </TextBlock>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</ci:SettingsPageBase>

@@ -1,0 +1,6 @@
+id: classisland.weather.weatherisland
+name: WeatherIsland
+apiVersion: 2.0.0.0
+description: 多提供商天气插件，支持和风天气、高德、心知、OpenWeather、AccuWeather、Visual Crossing、Open-Meteo 与 WeatherAPI.com。
+entranceAssembly: "ClassIslandWeather.dll"
+version: 1.0.0.0

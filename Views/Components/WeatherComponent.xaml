@@ -1,0 +1,238 @@
+<ci:ComponentBase
+    x:Class="ClassIslandWeather.Views.Components.WeatherComponent"
+    x:TypeArguments="models:WeatherComponentSettings"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ci="http://classisland.tech/schemas/xaml/core"
+    xmlns:local="clr-namespace:ClassIslandWeather.Views.Components"
+    xmlns:models="clr-namespace:ClassIslandWeather.Models"
+    xmlns:services="clr-namespace:ClassIslandWeather.Services"
+    ClipToBounds="False">
+    <ci:ComponentBase.Styles>
+        <Style Selector="ci|FluentIcon">
+            <Setter Property="Margin" Value="0 -2 0 0" />
+        </Style>
+    </ci:ComponentBase.Styles>
+    <ci:ComponentBase.Resources>
+        <ci:SizeDoubleToCornerRadiusConverter x:Key="SizeDoubleToCornerRadiusConverter" />
+    </ci:ComponentBase.Resources>
+    <Grid DataContext="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=local:WeatherComponent}}"
+          ToolTip.Tip="{Binding ToolTipText}">
+        <StackPanel Orientation="Horizontal"
+                    VerticalAlignment="Center"
+                    Classes="items-valign-center"
+                    Spacing="6">
+            <!-- 主天气信息（仿 ClassIsland 内置天气简报组件） -->
+            <Panel IsVisible="{Binding Settings.ShowWeatherInfo}"
+                   Classes="content-only">
+                <!-- 0: 天气图标 + 气温 -->
+                <Border IsVisible="{Binding IsKindWeatherTemp}">
+                    <StackPanel Orientation="Horizontal">
+                        <Viewbox Height="22" Width="22"
+                                 Stretch="Uniform"
+                                 StretchDirection="Both"
+                                 VerticalAlignment="Center"
+                                 IsVisible="{Binding HasIconTemplate}">
+                            <ContentPresenter ContentTemplate="{Binding WeatherIconTemplate, RelativeSource={RelativeSource FindAncestor, AncestorType=local:WeatherComponent}}"
+                                              Content="{Binding XiaomiWeatherCode, RelativeSource={RelativeSource FindAncestor, AncestorType=local:WeatherComponent}}"
+                                              ToolTip.Tip="{Binding ConditionText, RelativeSource={RelativeSource FindAncestor, AncestorType=local:WeatherComponent}}" />
+                        </Viewbox>
+                        <TextBlock Text="{Binding ConditionText}"
+                                   VerticalAlignment="Center"
+                                   IsVisible="{Binding !HasIconTemplate}" />
+                        <TextBlock VerticalAlignment="Center" Margin="6 0 0 0">
+                            <Run Text="{Binding TemperatureValue}" /><Run Text="{Binding TemperatureUnit}" />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 1: 湿度 -->
+                <Border IsVisible="{Binding IsKindHumidity}">
+                    <StackPanel Orientation="Horizontal">
+                        <ci:FluentIcon Height="22" Width="22"
+                                       FontSize="22"
+                                       Glyph="&#xE794;"
+                                       VerticalAlignment="Center" />
+                        <TextBlock VerticalAlignment="Center" Margin="6 0 0 0">
+                            <Run Text="{Binding HumidityValue}" /><Run Text="%" />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 2: 风力（带风向旋转箭头） -->
+                <Border IsVisible="{Binding IsKindWind}">
+                    <StackPanel Orientation="Horizontal">
+                        <ci:FluentIcon Height="22" Width="22"
+                                       Glyph="&#xF43B;"
+                                       FontSize="22"
+                                       VerticalAlignment="Center" />
+                        <ci:FluentIcon Height="22" Width="22"
+                                       Margin="6 0 0 0"
+                                       FontSize="22"
+                                       Glyph="&#xE196;"
+                                       RenderTransformOrigin="{x:Static RelativePoint.Center}"
+                                       VerticalAlignment="Center">
+                            <ci:FluentIcon.RenderTransform>
+                                <RotateTransform Angle="{Binding WindAngle}" />
+                            </ci:FluentIcon.RenderTransform>
+                        </ci:FluentIcon>
+                        <TextBlock VerticalAlignment="Center">
+                            <Run Text="{Binding WindSpeedValue}" /><Run Text="{Binding WindSpeedUnit}" />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3: 气压 -->
+                <Border IsVisible="{Binding IsKindPressure}">
+                    <StackPanel Orientation="Horizontal">
+                        <ci:FluentIcon Height="22" Width="22"
+                                       FontSize="22"
+                                       Glyph="&#xE8E0;"
+                                       VerticalAlignment="Center" />
+                        <TextBlock VerticalAlignment="Center" Margin="6 0 0 0">
+                            <Run Text="{Binding PressureValue}" /><Run Text="{Binding PressureUnit}" />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 4: 体感温度 -->
+                <Border IsVisible="{Binding IsKindFeelsLike}">
+                    <StackPanel Orientation="Horizontal">
+                        <ci:FluentIcon Height="22" Width="22"
+                                       Glyph="&#xF1B3;"
+                                       FontSize="22"
+                                       VerticalAlignment="Center" />
+                        <TextBlock VerticalAlignment="Center" Margin="6 0 0 0">
+                            <Run Text="{Binding FeelsLikeValue}" /><Run Text="{Binding FeelsLikeUnit}" />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 5: 城市 + 天气图标 + 气温 -->
+                <Border IsVisible="{Binding IsKindCityWeatherTemp}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding CityName}"
+                                   VerticalAlignment="Center"
+                                   IsVisible="{Binding HasCityName}" />
+                        <Viewbox Height="22" Width="22"
+                                 Stretch="Uniform"
+                                 StretchDirection="Both"
+                                 VerticalAlignment="Center"
+                                 IsVisible="{Binding HasIconTemplate}">
+                            <ContentPresenter ContentTemplate="{Binding WeatherIconTemplate, RelativeSource={RelativeSource FindAncestor, AncestorType=local:WeatherComponent}}"
+                                              Content="{Binding XiaomiWeatherCode, RelativeSource={RelativeSource FindAncestor, AncestorType=local:WeatherComponent}}"
+                                              ToolTip.Tip="{Binding ConditionText, RelativeSource={RelativeSource FindAncestor, AncestorType=local:WeatherComponent}}" />
+                        </Viewbox>
+                        <TextBlock Text="{Binding ConditionText}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock VerticalAlignment="Center">
+                            <Run Text="{Binding TemperatureValue}" /><Run Text="{Binding TemperatureUnit}" />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 6: 空气质量 / AQI -->
+                <Border IsVisible="{Binding IsKindAirQuality}">
+                    <StackPanel Orientation="Horizontal">
+                        <ci:FluentIcon Height="22" Width="22"
+                                       Glyph="&#xEA7D;"
+                                       FontSize="22"
+                                       VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding AirQualityText}"
+                                   VerticalAlignment="Center"
+                                   Margin="6 0 0 0" />
+                    </StackPanel>
+                </Border>
+            </Panel>
+
+            <!-- 每日预报（可选） -->
+            <TextBlock Text="{Binding ForecastText}"
+                       VerticalAlignment="Center"
+                       Opacity="0.85"
+                       FontSize="{DynamicResource MainWindowSecondaryFontSize}"
+                       IsVisible="{Binding HasForecastText}" />
+
+            <!-- 预警信号胶囊（仿 ClassIsland 内置天气简报组件） -->
+            <ItemsControl ItemsSource="{Binding AlertChips}"
+                          VerticalAlignment="Center"
+                          ClipToBounds="False"
+                          IsVisible="{Binding HasAlertChips}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Classes="animated-resize" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="services:WeatherAlertChipItem">
+                        <Panel ToolTip.Tip="{Binding Title}">
+                            <Border IsVisible="{Binding !ShowText}"
+                                    Background="{Binding BadgeBrush}"
+                                    Width="22" Height="22"
+                                    CornerRadius="11"
+                                    Margin="2 0 0 0">
+                                <TextBlock Text="{Binding IconGlyph}"
+                                           FontFamily="avares://ClassIslandWeather/Assets/qweather-icons.ttf#qweather-icons"
+                                           FontSize="14"
+                                           Foreground="White"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                            </Border>
+                            <Border IsVisible="{Binding ShowText}"
+                                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                    CornerRadius="11"
+                                    Margin="2 0 0 0">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <Border Background="{Binding BadgeBrush}"
+                                            Width="22" Height="22"
+                                            CornerRadius="11">
+                                        <TextBlock Text="{Binding IconGlyph}"
+                                                   FontFamily="avares://ClassIslandWeather/Assets/qweather-icons.ttf#qweather-icons"
+                                                   FontSize="14"
+                                                   Foreground="White"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Text="{Binding ShortText}"
+                                               Margin="0 0 8 0"
+                                               VerticalAlignment="Center"
+                                               FontSize="{DynamicResource MainWindowSecondaryFontSize}" />
+                                </StackPanel>
+                            </Border>
+                        </Panel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- 降水预警胶囊（完全仿 ClassIsland 内置天气简报组件） -->
+            <Grid VerticalAlignment="Center"
+                  IsVisible="{Binding HasRainCapsule}">
+                <Border Background="{DynamicResource RainyColorBrush}"
+                        Height="{Binding Bounds.Height, ElementName=BorderStroke}"
+                        ClipToBounds="True"
+                        BorderThickness="1"
+                        Padding="8 0"
+                        Opacity="0.15"
+                        VerticalAlignment="Bottom"
+                        CornerRadius="{Binding Bounds.Height, RelativeSource={RelativeSource Self}, Converter={StaticResource SizeDoubleToCornerRadiusConverter}}" />
+                <Border ClipToBounds="True"
+                        BorderBrush="{DynamicResource RainyColorBrush}"
+                        BorderThickness="1"
+                        Padding="8 0"
+                        x:Name="BorderStroke"
+                        VerticalAlignment="Bottom"
+                        CornerRadius="{Binding Bounds.Height, RelativeSource={RelativeSource Self}, Converter={StaticResource SizeDoubleToCornerRadiusConverter}}">
+                    <StackPanel Orientation="Horizontal">
+                        <ci:LucideIcon Glyph="&#xE092;"
+                                       VerticalAlignment="Center"
+                                       FontSize="{DynamicResource MainWindowSecondaryFontSize}"
+                                       Margin="0 0 4 0" />
+                        <TextBlock FontSize="{DynamicResource MainWindowSecondaryFontSize}"
+                                   VerticalAlignment="Center"
+                                   FontWeight="Regular"
+                                   Text="{Binding RainCapsuleText}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </Grid>
+</ci:ComponentBase>
